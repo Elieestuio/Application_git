@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chat Débat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>Débat</h1>
+  <div id="chat" style="height:300px; overflow:auto; border:1px solid #ccc; padding:10px;"></div>
+  <form id="chatForm">
+    <input type="text" id="message" placeholder="Votre message" autocomplete="off" />
+    <button type="submit">Envoyer</button>
+  </form>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const debateId = params.get('id');
+    const username = params.get('username');
+
+    const socket = io();
+    let canSpeak = false;
+
+    socket.emit('join', { debateId, username });
+
+    socket.on('active', () => canSpeak = true);
+
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('message');
+
+    socket.on('loadMessages', (messages) => {
+      messages.forEach(m => addMsg(m.user, m.text));
+    });
+
+    socket.on('message', (m) => addMsg(m.user, m.text));
+
+    function addMsg(user, text) {
+      const div = document.createElement('div');
+      div.textContent = user + ' : ' + text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!canSpeak) return alert("Ce débat est complet, vous êtes spectateur.");
+      if (input.value.trim()) {
+        socket.emit('message', input.value.trim());
+        input.value = '';
+      }
+    });
+  </script>
+</body>
+</html>
